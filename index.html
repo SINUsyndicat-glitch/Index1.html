@@ -1,599 +1,118 @@
-عدد<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سنديكات سينو - لعبة الدومينو اللامركزية</title>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
-
-    <style>
-        body {
-            background-color: #0b0f19;
-            color: #ffffff;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            text-align: center;
-            padding: 10px;
-            margin: 0;
-        }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-        }
-        .header-box {
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #334155;
-        }
-        .btn {
-            background-color: #2563eb;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 6px;
-            cursor: pointer;
-            margin: 5px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .btn-success { background-color: #16a34a; }
-        .btn-warning { background-color: #ca8a04; }
-        
-        #domino-table {
-            background-color: #14532d;
-            border: 8px solid #1e293b;
-            min-height: 400px;
-            padding: 15px;
-            border-radius: 15px;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
-            display: none; 
-        }
-        .area-title {
-            font-size: 14px;
-            color: #cbd5e1;
-            margin: 5px 0;
-            background: rgba(0,0,0,0.3);
-            padding: 4px;
-            border-radius: 4px;
-        }
-        
-        /* طاولة اللعب المحدثة للتمرير الأفقي السلس باللمس على الهاتف */
-        #board-area {
-            display: flex;
-            justify-content: flex-start;
-            align-items: center;
-            gap: 0px; 
-            min-height: 120px;
-            background: rgba(0,0,0,0.4);
-            border-radius: 10px;
-            padding: 15px;
-            overflow-x: auto; 
-            white-space: nowrap; 
-            margin: 15px 0;
-            border: 1px dashed #22c55e;
-            -webkit-overflow-scrolling: touch; 
-        }
-
-        /* حجر الدومينو الأفقي (الملتصف تماماً على الطاولة) */
-        .domino-piece-horizontal {
-            display: inline-flex;
-            flex-direction: row; 
-            width: 70px;
-            height: 35px;
-            background-color: #f8fafc;
-            border: 1.5px solid #0f172a;
-            border-radius: 4px;
-            box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .domino-line-vertical {
-            width: 2px;
-            background-color: #0f172a;
-            height: 100%;
-        }
-
-        /* حجر الدومينو الرأسي في يد اللاعب */
-        .domino-piece-vertical {
-            display: inline-flex;
-            flex-direction: column;
-            width: 35px;
-            height: 70px;
-            background-color: #f8fafc;
-            border: 1.5px solid #0f172a;
-            border-radius: 4px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-        .domino-line-horizontal {
-            height: 2px;
-            background-color: #0f172a;
-            width: 100%;
-        }
-
-        .domino-half {
-            box-sizing: border-box;
-        }
-        
-        .hidden-piece {
-            background-color: #334155;
-            border: 2px solid #64748b;
-        }
-        .hand-container {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            min-height: 90px;
-            padding: 5px;
-        }
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <div class="header-box">
-        <h2>🎰 دومينو سينو مافيا ($SINU)</h2>
-        <p>العب بذكائك ضد الكمبيوتر، اقفل الطاولة، واربح 500 $SINU حقيقية!</p>
-        
-        <button id="connectBtn" class="btn" onclick="connectWallet()">ربط المحفظة 🔗</button>
-        <button id="startBtn" class="btn btn-success" onclick="startDominoGame()" style="display: none;">دخول الطاولة بـ 100 $SINU 🃏</button>
-        <button id="drawBtn" class="btn btn-warning" onclick="playerDraw()" style="display: none;">سحب حجر من السوق 🎰</button>
-    </div>
-
-    <div id="domino-table">
-        <div id="computer-area">
-            <div class="area-title">🕵️‍♂️ الخصم (الكمبيوتر) - المتبقي: <span id="comp-count">0</span> أحجار</div>
-            <div id="computer-pieces" class="hand-container"></div>
-        </div>
-
-        <div><small style="color: #4ade80;">ساحة الطاولة (اسحب يميناً ويساراً لرؤية بقية الأحجار)</small></div>
-        <div id="board-area">
-            <div style="color: #a7f3d0; font-size: 14px;">في انتظار تنزيل الحجر الأول...</div>
-        </div>
-
-        <div id="player-area">
-            <div class="area-title">🃏 أحجارك الخاصة (اضغط على الحجر المناسب للعب)</div>
-            <div id="player-pieces" class="hand-container"></div>
-        </div>
-        
-        <div style="margin-top: 10px;">
-            <small style="color: #fca5a5;">الأحجار المتبقية في السوق: <span id="boneyard-count">14</span></small>
-        </div>
-    </div>
-</div>
-
-<script>
-// ===================================================
-// 1. إعدادات الـ Web3 والربط بالعقد الذكي والـ ABI
-// ===================================================
-let provider;
-let signer;
-let gameContract;
-let userAddress = null;
-
-const contractAddress = "0x3E71427c4F4c3aE6DBA472Ccb17076E2148A1231"; 
-
-const contractABI = [
-    {"inputs":[{"internalType":"address","name":"_sinuTokenAddress","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},
-    {"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"OwnableInvalidOwner","type":"error"},
-    {"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"OwnableUnauthorizedAccount","type":"error"},
-    {"inputs":[],"name":"ReentrancyGuardReentrantCall","type":"error"},
-    {"inputs":[{"internalType":"address","name":"token","type":"address"}],"name":"SafeERC20FailedOperation","type":"error"},
-    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"challengeId","type":"uint256"},{"indexed":true,"internalType":"address","name":"winner","type":"address"},{"indexed":true,"internalType":"address","name":"loser","type":"address"},{"indexed":false,"internalType":"uint256","name":"prizeWon","type":"uint256"}],"name":"BattleResolved","type":"event"},
-    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"challengeId","type":"uint256"},{"indexed":true,"internalType":"address","name":"creator","type":"address"},{"indexed":true,"internalType":"address","name":"target","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"BountyCreated","type":"event"},
-    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"previousOwner","type":"address"},{"indexed":true,"internalType":"address","name":"newOwner","type":"address"}],"name":"OwnershipTransferred","type":"event"},
-    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"internalType":"uint256","name":"burnedAmount","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"randomOutcome","type":"uint256"}],"name":"PveHitExecuted","type":"event"},
-    {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"player","type":"address"},{"indexed":false,"navy":"string","name":"itemType","type":"string"},{"indexed":false,"internalType":"uint256","name":"tokensBurned","type":"uint256"}],"name":"SurvivalUsed","type":"event"},
-    {"inputs":[],"name":"BURN_ADDRESS","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"uint256","name":"_challengeId","type":"uint256"}],"name":"acceptAndFight","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[{"internalType":"uint256","name":"_burnFee","type":"uint256"},{"internalType":"uint256","name":"_devFee","type":"uint256"}],"name":"adjustFees","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[{"internalType":"uint256","name":"_hitBurn","type":"uint256"},{"internalType":"uint256","name":"_adrenaline","type":"uint256"},{"internalType":"uint256","name":"_smoke","type":"uint256"}],"name":"adjustPveCosts","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"adrenalineCost","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[],"name":"burnFeePercent","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"uint256","name":"_itemType","type":"uint256"}],"name":"buySurvivalItem","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"challengeCounter","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"challenges","outputs":[{"internalType":"address","name":"creator","type":"address"},{"internalType":"address","name":"target","type":"address"},{"internalType":"uint256","name":"bountyAmount","type":"uint256"},{"internalType":"bool","name":"isAccepted","type":"bool"},{"internalType":"bool","name":"isResolved","type":"bool"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"address","name":"_target","type":"address"},{"internalType":"uint256","name":"_amount","type":"uint256"}],"name":"createBountyChallenge","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"devFeePercent","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"address","name":"_token","type":"address"},{"internalType":"uint256","name":"_amount","type":"uint256"}],"name":"emergencyWithdraw","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"executePveAssassination","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
-    {"inputs":[],"name":"pveAssassinationBurn","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[],"name":"renounceOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},
-    {"inputs":[],"name":"sinuToken","outputs":[{"internalType":"contract IERC20","name":"","type":"address"}],"stateMutability":"view","type":"function"},
-    {"inputs":[],"name":"smokeBombCost","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
-    {"inputs":[{"internalType":"address","name":"newOwner","type":"address"}],"name":"transferOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"}
-];
-
-
-async function connectWallet() {
-    if (window.ethereum) {
-        try {
-            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-            userAddress = accounts[0];
-            
-            provider = new ethers.BrowserProvider(window.ethereum);
-            signer = await provider.getSigner();
-            gameContract = new ethers.Contract(contractAddress, contractABI, signer);
-            
-            alert("تم ربط المحفظة بنجاح يا محمد!");
-            document.getElementById("connectBtn").innerText = "تم الِربط ✅";
-            document.getElementById("startBtn").style.display = "inline-block";
-        } catch (error) {
-            console.error(error);
-            alert("فشل الاتصال بالمحفظة.");
-        }
-    } else {
-        alert("الرجاء فتح الموقع من داخل متصفح محفظتك على الهاتف!");
-    }
-}
-
-// ===================================================
-// 2. هندسة النقاط الكلاسيكية للدومينو (0 حتي 6)
-// ===================================================
-function getDotsHTML(num) {
-    let html = '<div class="domino-half" style="display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; position: relative;">';
-    
-    if (num === 0) {
-        html += ''; 
-    } 
-    else if (num === 1) {
-        html += '<span class="dot" style="width: 6px; height: 6px; background-color: #000; border-radius: 50%;"></span>';
-    } 
-    else {
-        html += '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 100%; height: 100%; align-items: center; justify-items: center; padding: 2px; box-sizing: border-box;">';
-        
-        const layouts = {
-            2: [1,0,0, 0,0,0, 0,0,1],
-            3: [1,0,0, 0,1,0, 0,0,1],
-            4: [1,0,1, 0,0,0, 1,0,1],
-            5: [1,0,1, 0,1,0, 1,0,1],
-            6: [1,0,1, 1,0,1, 1,0,1]
-        };
-        
-        let currentLayout = layouts[num] || [0,0,0,0,0,0,0,0,0];
-        currentLayout.forEach(hasDot => {
-            if (hasDot === 1) {
-                html += '<span class="dot" style="width: 5px; height: 5px; background-color: #000; border-radius: 50%;"></span>';
-            } else {
-                html += '<span style="width: 5px; height: 5px; display: block;"></span>';
-            }
-        });
-        
-        html += '</div>';
-    }
-    
-    html += '</div>';
-    return html;
-}
-
-// ===================================================
-// 3. متغيرات منطق اللعبة وتوليد الـ 28 حجر
-// ===================================================
-const dominoDeck = [];
-for (let i = 0; i <= 6; i++) {
-    for (let j = i; j <= 6; j++) {
-        dominoDeck.push([i, j]);
-    }
-}
-
-let playerHand = [];    
-let computerHand = [];  
-let boneyard = [];       
-let gameBoard = [];     
-let isPlayerTurn = true; 
-
-async function startDominoGame() {
-    if (!gameContract || !signer) {
-        alert("الرجاء ربط المحفظة أولاً يا محمد!");
-        return;
-    }
-
-    try {
-        alert("خطوة 1: يرجى الموافقة في محفظتك لاستدعاء مهمة الاغتيال ودخول الطاولة...");
-        
-        // استدعاء دالة الاغتيال ودفع التوكن والغاز من العقد الخاص بك
-        const tx = await gameContract.executePveAssassination();
-        
-        alert("جاري تأكيد المعاملة على شبكة Base... انتظر ثواني من فضلك.");
-        await tx.wait(); 
-        
-        alert("✅ تم تأكيد المعاملة ودفع الرسوم حقيقياً! بدأت الطاولة الآن.");
-
-        // بدء توزيع الأحجار بعد نجاح المعاملة على البلوكشين
-        let shuffledDeck = [...dominoDeck].sort(() => 0.5 - Math.random());
-        playerHand = shuffledDeck.splice(0, 7);
-        computerHand = shuffledDeck.splice(0, 7);
-        boneyard = shuffledDeck; 
-        gameBoard = [];
-        isPlayerTurn = true;
-
-        document.getElementById("domino-table").style.display = "block";
-        document.getElementById("drawBtn").style.display = "inline-block";
-        
-        renderGame();
-
-    } catch (error) {
-        console.error(error);
-        alert("❌ فشلت المعاملة أو رفضت التوقيع! تأكد من امتلاكك لتوكن $SINU ورصيد غاز الـ ETH على شبكة Base.");
-    }
-}
-    
-
-
-function renderGame() {
-    const boardArea = document.getElementById("board-area");
-    boardArea.innerHTML = "";
-    if (gameBoard.length === 0) {
-        boardArea.innerHTML = `<div style="color: #a7f3d0; font-size: 14px;">ابدأ الجولة بنقر أي حجر من أحجارك!</div>`;
-    } else {
-        gameBoard.forEach(piece => {
-            boardArea.innerHTML += `
-                <div class="domino-piece-horizontal">
-                    ${getDotsHTML(piece[0])}
-                    <div class="domino-line-vertical"></div>
-                    ${getDotsHTML(piece[1])}
-                </div>`;
-        });
-    }
-
-    const playerArea = document.getElementById("player-pieces");
-    playerArea.innerHTML = "";
-    playerHand.forEach((piece, index) => {
-        playerArea.innerHTML += `
-            <div class="domino-piece-vertical" onclick="handlePlayerMove(${index})">
-                ${getDotsHTML(piece[0])}
-                <div class="domino-line-horizontal"></div>
-                ${getDotsHTML(piece[1])}
-            </div>`;
-    });
-
-    const computerArea = document.getElementById("computer-pieces");
-    computerArea.innerHTML = "";
-    computerHand.forEach(() => {
-        computerArea.innerHTML += `<div class="domino-piece-vertical hidden-piece"></div>`;
-    });
-
-    document.getElementById("comp-count").innerText = computerHand.length;
-    document.getElementById("boneyard-count").innerText = boneyard.length;
-}
-
-// ===================================================
-// 4. معالجة حركة اللاعب وخيار (تحديد الجهة يمين/يسار)
-// ===================================================
-function handlePlayerMove(index) {
-    if (!isPlayerTurn) return;
-
-    let piece = playerHand[index];
-    let leftEdge = gameBoard.length > 0 ? gameBoard[0][0] : null;
-    let rightEdge = gameBoard.length > 0 ? gameBoard[gameBoard.length - 1][1] : null;
-    
-    let matchesLeft = (gameBoard.length === 0) || (piece[0] === leftEdge || piece[1] === leftEdge);
-    let matchesRight = (gameBoard.length === 0) || (piece[0] === rightEdge || piece[1] === rightEdge);
-    
-    let chosenEdge = null;
-
-    if (gameBoard.length > 0 && matchesLeft && matchesRight) {
-        let choice = prompt("هذا الحجر يطابق الطرفين! \nاكتب (1) للعب على اليمين، أو اكتب (2) للعب على اليسار:");
-        if (choice === "1") {
-            chosenEdge = "right";
-        } else if (choice === "2") {
-            chosenEdge = "left";
-        } else {
-            alert("إدخال غير صحيح، تم إلغاء الحركة.");
-            return; 
-        }
-    }
-
-    let success = playPieceWithChoice(piece, chosenEdge);
-
-    if (success) {
-        playerHand.splice(index, 1);
-        renderGame();
-
-        if (playerHand.length === 0) {
-            handleDominoVictory();
-            return;
-        }
-
-        if (isGameLocked()) {
-            handleGameLock();
-        } else {
-            isPlayerTurn = false;
-            setTimeout(computerTurn, 1200);
-        }
-    }
-}
-
-function playPieceWithChoice(piece, chosenEdge) {
-    if (gameBoard.length === 0) {
-        gameBoard.push(piece);
-        return true;
-    }
-
-    let leftEdge = gameBoard[0][0];
-    let rightEdge = gameBoard[gameBoard.length - 1][1];
-    let num1 = piece[0];
-    let num2 = piece[1];
-
-    if (chosenEdge === "left" || (chosenEdge === null && (num1 === leftEdge || num2 === leftEdge))) {
-        if (num1 === leftEdge) {
-            gameBoard.unshift([num2, num1]);
-        } else {
-            gameBoard.unshift([num1, num2]);
-        }
-        return true;
-    } 
-    else if (chosenEdge === "right" || (chosenEdge === null && (num1 === rightEdge || num2 === rightEdge))) {
-        if (num1 === rightEdge) {
-            gameBoard.push([num1, num2]);
-        } else {
-            gameBoard.push([num2, num1]);
-        }
-        return true;
-    }
-
-    alert("هذا الحجر لا يطابق أي طرف!");
-    return false;
-}
-
-// ===================================================
-// 5. السحب المستمر من السوق للاعب والكمبيوتر
-// ===================================================
-function playerDraw() {
-    if (!isPlayerTurn) return;
-
-    let hasMove = playerHand.some(piece => canPlayPiece(piece));
-    if (hasMove) {
-        alert("أنت تملك حجرًا قانونيًا في يدك بالفعل! لا يمكنك السحب من السوق.");
-        return;
-    }
-
-    let foundPiece = false;
-    let drawnCount = 0;
-
-    while (boneyard.length > 0 && !foundPiece) {
-        let drawnPiece = boneyard.pop(); 
-        playerHand.push(drawnPiece);
-        drawnCount++;
-
-        if (canPlayPiece(drawnPiece)) {
-            foundPiece = true;
-            alert(`قمت بسحب ${drawnCount} أحجار حتى وجدت الحجر المناسب: يمكنك لعبه الآن.`);
-        }
-    }
-
-    if (!foundPiece && boneyard.length === 0) {
-        alert(`حظاً عاثراً! لقد سحبت جميع الأحجار المتبقية في السوق ولم تجد حلاً. ينتقل الدور للخصم.`);
-        isPlayerTurn = false;
-        setTimeout(computerTurn, 1200);
-    }
-
-    renderGame(); 
-}
-
-function canPlayPiece(piece) {
-    if (gameBoard.length === 0) return true;
-    let leftEdge = gameBoard[0][0];
-    let rightEdge = gameBoard[gameBoard.length - 1][1];
-    return (piece[0] === leftEdge || piece[1] === leftEdge || piece[0] === rightEdge || piece[1] === rightEdge);
-}
-
-function computerTurn() {
-    if (isGameLocked()) {
-        handleGameLock();
-        return;
-    }
-
-    let leftEdge = gameBoard[0][0];
-    let rightEdge = gameBoard[gameBoard.length - 1][1];
-
-    let playableIndex = computerHand.findIndex(piece => 
-        piece[0] === leftEdge || piece[1] === leftEdge || piece[0] === rightEdge || piece[1] === rightEdge
-    );
-
-    if (playableIndex !== -1) {
-        let piece = computerHand[playableIndex];
-        playPieceWithChoice(piece, null); 
-        computerHand.splice(playableIndex, 1);
-        renderGame();
-
-        if (computerHand.length === 0) {
-            alert("🚨 للأسف! الكمبيوتر أنهى أحجاره أولاً. خسرت الجولة.");
-            document.getElementById("domino-table").style.display = "none";
-            return;
-        }
-
-        if (isGameLocked()) handleGameLock();
-        else isPlayerTurn = true;
-
-    } else {
-        console.log("الكمبيوتر يبدأ السحب المستمر...");
-        let computerFound = false;
-
-        while (boneyard.length > 0 && !computerFound) {
-            let drawnPiece = boneyard.pop();
-            computerHand.push(drawnPiece);
-
-            if (canPlayPiece(drawnPiece)) {
-                computerFound = true;
-                playPieceWithChoice(drawnPiece, null);
-                computerHand.splice(computerHand.length - 1, 1);
-            }
-        }
-
-        renderGame();
-
-        if (computerFound) {
-            if (computerHand.length === 0) {
-                alert("🚨 للأسف! الكمبيوتر أنهى أحجاره أولاً.");
-                document.getElementById("domino-table").style.display = "none";
-            } else if (isGameLocked()) {
-                handleGameLock();
-            } else {
-                isPlayerTurn = true;
-            }
-        } else {
-            alert("الكمبيوتر سحب كل الأحجار المتبقية في السوق ولم يجد حلاً! الدور لك الآن يا محمد.");
-            isPlayerTurn = true;
-        }
-    }
-}
-
-// ===================================================
-// 6. نظام الغلق والقفيل وحساب الفائز بالنقاط الأقل
-// ===================================================
-function isGameLocked() {
-    if (gameBoard.length === 0) return false;
-    let leftEdge = gameBoard[0][0];
-    let rightEdge = gameBoard[gameBoard.length - 1][1];
-
-    let playerHasMove = playerHand.some(piece => piece[0] === leftEdge || piece[1] === leftEdge || piece[0] === rightEdge || piece[1] === rightEdge);
-    let computerHasMove = computerHand.some(piece => piece[0] === leftEdge || piece[1] === leftEdge || piece[0] === rightEdge || piece[1] === rightEdge);
-
-    return (!playerHasMove && !computerHasMove);
-}
-
-function handleGameLock() {
-    let playerPoints = playerHand.reduce((sum, piece) => sum + piece[0] + piece[1], 0);
-    let computerPoints = computerHand.reduce((sum, piece) => sum + piece[0] + piece[1], 0);
-
-    alert(`🔒 قفيل (أُغلقت الطاولة)! \nنقاطك المتبقية: ${playerPoints} \nنقاط الخصم: ${computerPoints}`);
-
-    if (playerPoints < computerPoints) {
-        alert("🎉 فزت! نقاطك أقل من الخصم عند الغلق.");
-        handleDominoVictory();
-    } else {
-        alert("🚨 خسرت الجولة! أحجارك المتبقية تحمل نقاطاً أكثر.");
-        document.getElementById("domino-table").style.display = "none";
-    }
-}
-
-// ===================================================
-// 7. منصة استلام الجائزة ($SINU)
-// ===================================================
-function handleDominoVictory() {
-    document.getElementById('domino-table').innerHTML = `
-        <div style="text-align: center; color: #fff; padding: 40px; background: rgba(0,0,0,0.6); border-radius: 10px;">
-            <h2 style="color: #ca8a04;">👑 أسطورة السنديكات! فزت بالجولة 👑</h2>
-            <p>لقد تغلبت على الكمبيوتر، اضغط أدناه لتوقيع المعاملة واستلام الـ 500 $SINU:</p>
-            <button onclick="claimReward()" class="btn btn-success" style="font-size: 18px; padding: 15px 35px;">
-                💰 سحب الـ 500 $SINU الآن
-            </button>
-        </div>
-    `;
-}
-
-async function claimReward() {
-    alert("👑 مبروك الفوز الخارق يا محمد! لقد قمت بتنفيذ المهمة بنجاح وسحق الخصم. يمكنك مراجعة رصيدك والمطالبة عبر النظام الرئيسي للسنديكات.");
-    location.reload();
-}
-</script>
-
-</body>
-</html>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="caelFacetTitle caelFacetDesc">
+  <title id="caelFacetTitle">Caelestium Geometric Faceted SVG Logo</title>
+  <desc id="caelFacetDesc">Octagonal faceted blue and cyan compass star enclosing a geometric C emblem with radial core rays</desc>
+
+  <defs>
+    <!-- تدرجات الأوجه البلورية الزرقاء والسماوية -->
+    <linearGradient id="facetCyanBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7DF9FF"/>
+      <stop offset="55%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+
+    <linearGradient id="facetBlueMid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+
+    <linearGradient id="facetNavyDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0B132B"/>
+    </linearGradient>
+
+    <linearGradient id="letterFacetGrad" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#99F6E4"/>
+      <stop offset="30%" stop-color="#38BDF8"/>
+      <stop offset="70%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="45%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 1. الإطار المثمن الخارجي المقسّم إلى مضلعات بلورية -->
+  <g stroke="#081426" stroke-width="5" stroke-linejoin="round">
+    <!-- النصف العلوي -->
+    <polygon points="256,28 106,96 168,144 256,102" fill="url(#facetCyanBright)"/>
+    <polygon points="256,28 406,96 344,144 256,102" fill="url(#facetBlueMid)"/>
+    <!-- الجوانب -->
+    <polygon points="106,96 36,256 96,256 168,144" fill="url(#facetBlueMid)"/>
+    <polygon points="406,96 476,256 416,256 344,144" fill="url(#facetNavyDeep)"/>
+    <polygon points="36,256 106,416 168,368 96,256" fill="url(#facetNavyDeep)"/>
+    <polygon points="476,256 406,416 344,368 416,256" fill="url(#facetBlueMid)"/>
+    <!-- النصف السفلي -->
+    <polygon points="106,416 256,484 256,410 168,368" fill="url(#facetBlueMid)"/>
+    <polygon points="406,416 256,484 256,410 344,368" fill="url(#facetNavyDeep)"/>
+  </g>
+
+  <!-- 2. خطوط التكسير الهندسية الخلفية (تمنح العمق البلوري) -->
+  <g stroke="#081426" stroke-width="3" fill="none" opacity="0.55">
+    <polyline points="106,96 184,184 168,144"/>
+    <polyline points="406,96 328,184 344,144"/>
+    <polyline points="106,416 184,328 168,368"/>
+    <polyline points="406,416 328,328 344,368"/>
+    <line x1="256" y1="28" x2="256" y2="102"/>
+    <line x1="256" y1="410" x2="256" y2="484"/>
+    <line x1="36" y1="256" x2="96" y2="256"/>
+    <line x1="416" y1="256" x2="476" y2="256"/>
+  </g>
+
+  <!-- 3. أشعة البوصلة الثمانية الحادة -->
+  <g stroke="#081426" stroke-width="5" stroke-linejoin="round">
+    <!-- الرئيسية (شمال، جنوب، شرق، غرب) -->
+    <polygon points="256,28 292,158 256,138" fill="url(#facetCyanBright)"/>
+    <polygon points="256,28 220,158 256,138" fill="url(#facetBlueMid)"/>
+
+    <polygon points="256,484 292,354 256,374" fill="url(#facetBlueMid)"/>
+    <polygon points="256,484 220,354 256,374" fill="url(#facetNavyDeep)"/>
+
+    <polygon points="476,256 346,220 366,256" fill="url(#facetCyanBright)"/>
+    <polygon points="476,256 346,292 366,256" fill="url(#facetNavyDeep)"/>
+
+    <polygon points="36,256 166,220 146,256" fill="url(#facetCyanBright)"/>
+    <polygon points="36,256 166,292 146,256" fill="url(#facetBlueMid)"/>
+
+    <!-- القطرية -->
+    <polygon points="106,96 202,162 162,198" fill="url(#facetCyanBright)"/>
+    <polygon points="406,96 310,162 350,198" fill="url(#facetBlueMid)"/>
+    <polygon points="106,416 202,350 162,314" fill="url(#facetBlueMid)"/>
+    <polygon points="406,416 310,350 350,314" fill="url(#facetCyanBright)"/>
+  </g>
+
+  <!-- 4. القلب المركزي والأشعة الشعاعية داخل حرف C -->
+  <circle cx="256" cy="256" r="102" fill="url(#coreGlow)" stroke="#081426" stroke-width="5"/>
+  <g stroke="#67E8F9" stroke-width="2.5" opacity="0.55">
+    <line x1="256" y1="256" x2="256" y2="156"/>
+    <line x1="256" y1="256" x2="256" y2="356"/>
+    <line x1="256" y1="256" x2="156" y2="256"/>
+    <line x1="256" y1="256" x2="356" y2="256"/>
+    <line x1="256" y1="256" x2="185" y2="185"/>
+    <line x1="256" y1="256" x2="327" y2="185"/>
+    <line x1="256" y1="256" x2="185" y2="327"/>
+    <line x1="256" y1="256" x2="327" y2="327"/>
+    <line x1="256" y1="256" x2="215" y2="164"/>
+    <line x1="256" y1="256" x2="297" y2="164"/>
+    <line x1="256" y1="256" x2="215" y2="348"/>
+    <line x1="256" y1="256" x2="297" y2="348"/>
+  </g>
+  <circle cx="256" cy="256" r="16" fill="#CFFAFE" opacity="0.85"/>
+
+  <!-- 5. حرف C الهندسي البلوري المركزي -->
+  <g stroke="#081426" stroke-width="6" stroke-linejoin="round">
+    <!-- الكتلة الخارجية لحرف C -->
+    <path
+      d="M 342 184 L 256 134 L 150 196 L 150 316 L 256 378 L 342 328 L 304 294 L 256 322 L 202 290 L 202 222 L 256 190 L 304 218 Z"
+      fill="url(#letterFacetGrad)"
+    />
+    <!-- تقسيمات داخلية للحرف لإبراز الانكسار البلوري -->
+    <polygon points="256,134 150,196 202,222 256,190" fill="#7DF9FF" opacity="0.45"/>
+    <polygon points="150,196 150,316 202,290 202,222" fill="#38BDF8" opacity="0.4"/>
+    <polygon points="150,316 256,378 256,322 202,290" fill="#1D4ED8" opacity="0.45"/>
+    <polygon points="256,378 342,328 304,294 256,322" fill="#0284C7" opacity="0.45"/>
+  </g>
+</svg>
