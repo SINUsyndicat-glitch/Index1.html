@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Caelestium Globe Logo">
+  <defs>
+    
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070a14"/>
+      <stop offset="100%" stop-color="#090d1b"/>
+    </linearGradient>
+
+    
+    <radialGradient id="globeGrad" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#b44cff"/>
+      <stop offset="42%" stop-color="#7b1fe8"/>
+      <stop offset="78%" stop-color="#3c1396"/>
+      <stop offset="100%" stop-color="#1b0d52"/>
+    </radialGradient>
+
+    
+    <linearGradient id="gridCyanGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6a38ff"/>
+      <stop offset="45%" stop-color="#35a8ff"/>
+      <stop offset="100%" stop-color="#6df8ff"/>
+    </linearGradient>
+
+    
+    <linearGradient id="nodeGrad1" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6ef9ff"/>
+      <stop offset="55%" stop-color="#8b6eff"/>
+      <stop offset="100%" stop-color="#c62cff"/>
+    </linearGradient>
+
+    
+    <linearGradient id="nodeGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c62cff"/>
+      <stop offset="55%" stop-color="#7b5cff"/>
+      <stop offset="100%" stop-color="#6ef9ff"/>
+    </linearGradient>
+
+    
+    <clipPath id="globeClip">
+      <circle cx="512" cy="520" r="292"/>
+    </clipPath>
+
+    
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+
+  
+  <g fill="none" stroke="#1e3a8a" stroke-width="6" opacity="0.65">
+    <ellipse cx="512" cy="520" rx="348" ry="118" transform="rotate(-14 512 520)"/>
+    <ellipse cx="512" cy="520" rx="336" ry="82" transform="rotate(16 512 520)"/>
+  </g>
+
+  
+  <g clip-path="url(#globeClip)">
+    <circle cx="512" cy="520" r="292" fill="url(#globeGrad)"/>
+
+    
+    <g fill="#2b0c6e" opacity="0.68">
+      
+      <path d="M220,390 Q285,345 340,285 L395,235 L455,220 L460,265 L410,305 L380,360 L415,405 L395,455 L340,475 L295,455 L230,475 Z"/>
+      
+      <path d="M555,225 Q635,230 705,275 L765,335 L795,405 L745,425 L695,385 L650,360 L615,315 L565,295 Z"/>
+      
+      <path d="M210,640 Q285,610 355,635 L435,685 L525,705 L635,650 L740,615 L815,655 L810,820 L215,820 Z"/>
+      
+      <path d="M620,480 Q685,465 735,505 L775,565 L710,595 L650,555 Z"/>
+    </g>
+
+    
+    <g fill="none" stroke="url(#gridCyanGrad)" stroke-linecap="round" opacity="0.9">
+      
+      <ellipse cx="512" cy="520" rx="292" ry="292" stroke-width="10"/>
+      <ellipse cx="512" cy="520" rx="215" ry="292" stroke-width="7"/>
+      <ellipse cx="512" cy="520" rx="115" ry="292" stroke-width="6"/>
+      <line x1="512" y1="228" x2="512" y2="812" stroke-width="6"/>
+
+      
+      <line x1="220" y1="520" x2="804" y2="520" stroke-width="10"/>
+      <ellipse cx="512" cy="400" rx="285" ry="62" stroke-width="6"/>
+      <ellipse cx="512" cy="642" rx="282" ry="68" stroke-width="8"/>
+      <ellipse cx="512" cy="305" rx="235" ry="38" stroke-width="5"/>
+      <ellipse cx="512" cy="735" rx="225" ry="42" stroke-width="5"/>
+    </g>
+
+    
+    <circle cx="512" cy="520" r="288" fill="none" stroke="#080c18" stroke-width="14" opacity="0.45"/>
+  </g>
+
+  
+  <circle cx="512" cy="520" r="292" fill="none" stroke="url(#gridCyanGrad)" stroke-width="8" opacity="0.75"/>
+
+  
+  <g transform="translate(512, 520)">
+    <rect x="-112" y="-76" width="224" height="152" rx="34" fill="#090d1b" opacity="0.72"/>
+    <path d="M 56,-48
+             A 62,62 0 1,0 56,48
+             L 32,28
+             A 34,34 0 1,1 32,-28
+             Z"
+          fill="#ffffff"/>
+    
+    <rect x="-16" y="-17" width="84" height="34" rx="10" fill="#ffffff"/>
+    <rect x="-42" y="-17" width="46" height="34" rx="8" fill="#090d1b"/>
+  </g>
+
+  
+  <g stroke="url(#nodeGrad1)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#softGlow)">
+    <polyline points="415,172 528,108 614,174 686,144"/>
+  </g>
+  <g>
+    <circle cx="415" cy="172" r="36" fill="#6ef9ff"/>
+    <circle cx="528" cy="108" r="17" fill="#8f78ff"/>
+    <circle cx="614" cy="174" r="26" fill="#a848ff"/>
+    <circle cx="686" cy="144" r="18" fill="#c62cff"/>
+  </g>
+
+  
+  <g stroke="url(#nodeGrad2)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#softGlow)">
+    <polyline points="175,672 175,786 245,826 306,884"/>
+  </g>
+  <g>
+    <circle cx="175" cy="672" r="34" fill="#c62cff"/>
+    <circle cx="175" cy="786" r="17" fill="#9d4cff"/>
+    <circle cx="245" cy="826" r="28" fill="#7d84ff"/>
+    <circle cx="306" cy="884" r="18" fill="#6ef9ff"/>
+  </g>
+
+  
+  <g stroke="url(#nodeGrad2)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#softGlow)">
+    <polyline points="849,672 849,786 779,826 718,884"/>
+  </g>
+  <g>
+    <circle cx="849" cy="672" r="34" fill="#6ef9ff"/>
+    <circle cx="849" cy="786" r="17" fill="#7d84ff"/>
+    <circle cx="779" cy="826" r="28" fill="#9d4cff"/>
+    <circle cx="718" cy="884" r="18" fill="#c62cff"/>
+  </g>
+</svg>
+
